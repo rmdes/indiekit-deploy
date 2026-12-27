@@ -74,13 +74,6 @@ export default {
     checked: !!process.env.LINKEDIN_ACCESS_TOKEN,
   },
 
-  // LinkedIn OAuth endpoint
-  "@rmdes/indiekit-endpoint-linkedin": {
-    mountPath: "/linkedin",
-    clientId: process.env.LINKEDIN_CLIENT_ID,
-    clientSecret: process.env.LINKEDIN_CLIENT_SECRET,
-  },
-
   // IndieNews syndicator
   "@rmdes/indiekit-syndicator-indienews": {
     languages: process.env.INDIENEWS_LANGUAGES?.split(",") || ["en"],

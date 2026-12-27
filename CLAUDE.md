@@ -231,7 +231,7 @@ Run `make plugin-list` to see exactly which plugins ship. Do not re-inline lists
 - The `core` tier (auth, posts, micropub, site-config, preset-eleventy, store-file-system, json-feed, page, …) and the seven base post types (article, note, photo, bookmark, reply, repost, like) always load and are NOT listed in `plugins.yaml`.
 - Everything else is opt-in via `config/plugins.yaml` — `make plugin-add KEY=…` / `make plugin-remove KEY=…` edit it, or edit by hand then `make compose`.
 - Conditional loading still applies at runtime: syndicators only register when their env vars are set.
-- The shipped `config/plugins.yaml` reproduces the old **core** set (four syndicators + webmention-sender/io + conversations + LinkedIn OAuth). Enabling github/funkwhale/lastfm/youtube/rss/microsub/podroll/blogroll/cv/comments/readlater/activitypub + extra post types reproduces the old **full** set.
+- The shipped `config/plugins.yaml` reproduces the old **core** set (four syndicators + webmention-sender/io + conversations). Enabling github/funkwhale/lastfm/youtube/rss/microsub/podroll/blogroll/cv/comments/readlater/activitypub + extra post types reproduces the old **full** set.
 
 **CRITICAL: Composition + Redis**
 - Plugin selection is composed at build time by `make compose` (`scripts/compose-site.mjs`, which delegates to `plugin-registry/scripts/compose-core.mjs` so cloudron and deploy never drift on the algorithm). `make up` and `make build` run `make compose` first.

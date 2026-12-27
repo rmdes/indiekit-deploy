@@ -147,7 +147,7 @@ make compose                # regenerate .compiled/ after hand-editing plugins.y
 make up                     # start (composes first)
 ```
 
-The shipped `config/plugins.yaml` reproduces the old **core** profile (all four syndicators + webmention-sender/io + conversations + LinkedIn OAuth). To get the old **full** profile, enable the extras you want: github, funkwhale, lastfm, youtube, rss, microsub, podroll, blogroll, cv, comments, readlater, **activitypub**, and the extra post types (audio, event, jam, rsvp, video).
+The shipped `config/plugins.yaml` reproduces the old **core** profile (all four syndicators + webmention-sender/io + conversations). To get the old **full** profile, enable the extras you want: github, funkwhale, lastfm, youtube, rss, microsub, podroll, blogroll, cv, comments, readlater, **activitypub**, and the extra post types (audio, event, jam, rsvp, video).
 
 See `plugin-registry/plugin-registry.yaml` for every available key and its tier.
 
