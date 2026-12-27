@@ -52,8 +52,7 @@ This mirrors how `indiekit-cloudron` treats its config, and it's what makes upgr
 
 1. `git pull` then `make init` (initializes the new `plugin-registry` submodule and updates `eleventy-site`).
 2. Your plugin set now comes from `config/plugins.yaml`. The shipped default reproduces
-   the old **core** profile (all four syndicators + webmention-sender/io + conversations +
-   LinkedIn OAuth). If you ran the **full** profile, enable the extra plugins you used
+   the old **core** profile (all four syndicators + webmention-sender/io + conversations). If you ran the **full** profile, enable the extra plugins you used
    (`make plugin-add KEY=…` — github, funkwhale, lastfm, youtube, rss, microsub, podroll,
    blogroll, cv, comments, readlater, activitypub, and the extra post types).
 3. `make build && make up`.

@@ -37,5 +37,3 @@ endpoints:
     enabled: true
   conversations:
     enabled: true
-  linkedin-oauth:
-    enabled: true
