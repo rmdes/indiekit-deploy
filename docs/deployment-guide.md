@@ -441,7 +441,7 @@ The default plugin set gives you a functional IndieWeb blog. A shared **plugin r
 | `youtube` | Displays your YouTube channel activity |
 | `rss` | Aggregates and caches external RSS feeds |
 | `microsub` | Social reader with feed subscriptions |
-| `podroll` | Aggregates podcast episodes from FreshRSS |
+| `podroll` | Aggregates podcast episodes from a list of podcasts (OPML), or from FreshRSS |
 | `blogroll` | Manages a blogroll with OPML/Microsub import |
 | `cv` | Manage and display a resume/CV |
 | `comments` | Visitor comments via IndieAuth/RelMeAuth |
@@ -495,8 +495,10 @@ FUNKWHALE_USERNAME=janedoe
 FUNKWHALE_TOKEN=your-funkwhale-api-token
 
 # ─── Podroll ───
-# Aggregates podcast episodes from a FreshRSS instance
-# These URLs come from your FreshRSS API (greader format for episodes, OPML for sidebar)
+# Optional: you can give your list of podcasts (OPML) in Indiekit, under Podroll.
+# Episodes are read from each podcast's feed (podroll 1.1.0 or later).
+# To read them from FreshRSS, set both URLs, from your FreshRSS API
+# (greader format for episodes, OPML for the list)
 PODROLL_EPISODES_URL=https://rss.example.com/api/query.php?user=jane&t=yourtoken&f=greader
 PODROLL_OPML_URL=https://rss.example.com/api/query.php?user=jane&t=yourtoken&f=opml
 
