@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-30 — Current Indiekit, and a stack that starts
+
+New installs did not start: the images had Node 22, which current Indiekit packages no longer support, and the Caddyfile was not valid.
+
+- **Indiekit 1.0.0-beta.32**, Node 24, and the current plugin registry and theme.
+- **Every build is a full one** that goes online only when it succeeded, instead of `eleventy --watch --incremental`, which could leave a new post out for good.
+- **The same plugins as before**, plus the event, jam and RSVP post types. The registry now turns most plugins on by default; `config/plugins.yaml` lists those this repository leaves off. Each is now set up for the theme, so `make plugin-add` is enough.
+- `@rmdes/indiekit-startup-gate` is gone, as no plugin needs it.
+- The theme's CV page works with the `cv` plugin: an empty CV no longer replaces its data.
+- **`make test`** starts the whole stack and posts to it. Images are only published when it passes.
+
+To update: `git pull && make init`, then `docker compose pull && docker compose up -d`. Your posts, database and settings stay.
+
 ## 2026-07-15 — Registry-driven plugin architecture
 
 Replaces the hand-maintained `core`/`full` plugin profiles with a shared plugin **registry** + a per-deployment **`config/plugins.yaml`**. Plugin selection is now composed at build time instead of being split across duplicated package/config files. See **[MIGRATION.md](MIGRATION.md)** for the operator upgrade path.

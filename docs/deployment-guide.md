@@ -239,11 +239,8 @@ indiekit-1 | ==> Indiekit entrypoint
 indiekit-1 | ==> Generating JWT secret
 indiekit-1 | ==> Installing composed config to /data/config/
 indiekit-1 | ==> Starting Indiekit on port 8080
-eleventy-1 | ==> Waiting for Indiekit at http://indiekit:8080...
-eleventy-1 | ==> Indiekit is ready
-eleventy-1 | ==> Building Eleventy site
-eleventy-1 | [11ty] Wrote 3 files in 0.42 seconds
-eleventy-1 | [eleventy-watcher] Starting watcher
+eleventy-1 | ==> Waiting for Indiekit at http://indiekit:8080
+eleventy-1 | ==> Site built: release 1798588804
 ```
 
 After about 30–60 seconds, your site should be live at `https://janedoe.me`. You'll see a minimal blog with no posts yet.
@@ -607,23 +604,23 @@ Available images:
 | [`rmdes/indiekit-deploy-site`](https://hub.docker.com/r/rmdes/indiekit-deploy-site) | Eleventy static site builder |
 | [`rmdes/indiekit-deploy-cron`](https://hub.docker.com/r/rmdes/indiekit-deploy-cron) | Cron sidecar |
 
-To pin a specific version (e.g., `1.0.0-beta.25`), create a `docker-compose.override.yml`:
+To pin a specific version (e.g., `1.0.0-beta.32`), create a `docker-compose.override.yml`:
 
 ```yaml
 services:
   indiekit:
-    image: rmdes/indiekit-deploy-server:1.0.0-beta.25
+    image: rmdes/indiekit-deploy-server:1.0.0-beta.32
   eleventy:
-    image: rmdes/indiekit-deploy-site:1.0.0-beta.25
+    image: rmdes/indiekit-deploy-site:1.0.0-beta.32
   cron:
-    image: rmdes/indiekit-deploy-cron:1.0.0-beta.25
+    image: rmdes/indiekit-deploy-cron:1.0.0-beta.32
 ```
 
 ---
 
 ## 14. Troubleshooting
 
-### "Blog coming soon" or "Building site..."
+### "Building site…"
 
 Eleventy is still building (or the build failed). Check the logs:
 
@@ -634,11 +631,10 @@ docker compose logs eleventy
 A successful build looks like:
 
 ```
-[11ty] Wrote 15 files in 1.23 seconds
-[eleventy-watcher] Starting watcher
+==> Site built: release 1798588804
 ```
 
-If it failed, look for Nunjucks template errors or missing files.
+If the logs say `BUILD FAILED`, the error is above it. The previous version of the site stays online.
 
 ### Can't log in after setting PASSWORD_SECRET
 
@@ -670,11 +666,11 @@ A `docker compose restart` does **not** re-read `.env` changes. You need a full 
 
 ### Posts don't appear on the site
 
-Eleventy watches the content directory and rebuilds automatically. If a post doesn't appear:
+The site is built again a few seconds after a change. If a post doesn't appear:
 
 1. Check Eleventy logs: `docker compose logs eleventy`
-2. Look for `[11ty] File changed` messages
-3. The watcher auto-restarts with exponential backoff if it crashes
+2. `Site built` after the time of your post means it is online: reload the page
+3. `BUILD FAILED` means the previous version stays online. The error is above it
 
 ### Syndication not working
 

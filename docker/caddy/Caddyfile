@@ -42,6 +42,18 @@
 		header Cache-Control "public, max-age=2592000, immutable"
 	}
 
+	# ─── Pictures the theme makes, kept outside the releases ───
+	handle /og/* {
+		root * /data/site
+		file_server
+		header Cache-Control "public, max-age=2592000"
+	}
+	handle /img/* {
+		root * /data/site
+		file_server
+		header Cache-Control "public, max-age=2592000, immutable"
+	}
+
 	# ─── Uploaded media files ───
 	handle_path /uploads/* {
 		root * /data/uploads
@@ -241,11 +253,11 @@
 	}
 
 	# Markdown requests for non-article content → 406 Not Acceptable
-	@non_article_md path_regexp non_article_md ^/(?!articles/)(.+)\.md$
+	@non_article_md path_regexp non_article_md ^/(.+)\.md$
 	handle @non_article_md {
 		header Content-Type "text/plain; charset=utf-8"
 		header Link "<https://{$DOMAIN}/{re.non_article_md.1}/>; rel=\"canonical\""
-		respond "No Markdown version available for this content type.{"\n"}HTML version: https://{$DOMAIN}/{re.non_article_md.1}/{"\n"}" 406
+		respond "No Markdown version available for this content type. HTML version: https://{$DOMAIN}/{re.non_article_md.1}/" 406
 	}
 
 	# Content negotiation: Accept: text/markdown for articles → serve .md

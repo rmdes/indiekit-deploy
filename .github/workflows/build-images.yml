@@ -3,6 +3,7 @@ name: Build & Push Docker Images
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       version_override:
@@ -16,7 +17,23 @@ env:
   IMAGE_OWNER: rmdes
 
 jobs:
+  # Nothing is published unless the whole stack starts and shows a new post
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: make test
+
   build:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read

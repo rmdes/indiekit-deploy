@@ -1,40 +1,32 @@
-FROM node:22-slim
+FROM node:24-slim
 
-# Install curl for health checks
 RUN apt-get update && apt-get install -y --no-install-recommends curl && \
     rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+# The theme (git submodule). In a directory of its own, as it reads what plugins
+# write from /app/data/content/_data.
+WORKDIR /app/pkg/eleventy-site
+COPY eleventy-site/ ./
 
-# Copy eleventy site (git submodule)
-COPY eleventy-site/ /app/
+# What this deployment replaces in the theme
+COPY docker/eleventy/overrides/ ./
 
-# Overlay deployment-specific files (neutral homepage, empty CV)
-# These replace the theme's personal content without modifying the submodule
-COPY docker/eleventy/overrides/ /app/
+# Which plugins are on, for the theme to show their pages and links
+COPY .compiled/plugin-loadout.json /app/pkg/loaded-plugins.json
 
-# Composed plugin loadout (which plugins are enabled for THIS deployment).
-# The theme's _data/loadedPlugins.js reads it at RUNTIME_PATH to gate widgets and
-# nav links ({% if loadedPlugins.cv %} …). Baked here, placed at that path by the
-# entrypoint on startup (build context is the repo root — .compiled/ is in scope).
-COPY .compiled/plugin-loadout.json /app/loaded-plugins.json
+RUN npm ci --no-audit --no-fund && npm run prebuild && \
+    ./node_modules/.bin/tailwindcss -i css/tailwind.css -o css/style.css --minify
 
-# Install dependencies
-RUN npm install
-
-# Build Tailwind CSS
-RUN ./node_modules/.bin/tailwindcss -i css/tailwind.css -o css/style.css --minify
-
-# Create symlinks to volume mount paths (dangling during build, valid at runtime)
-RUN rm -rf /app/content && ln -s /data/content /app/content && \
-    rm -rf /app/_site && ln -s /data/site /app/_site && \
-    rm -rf /app/.cache && ln -s /data/cache /app/.cache && \
-    mkdir -p /app/images && rm -rf /app/images/user && ln -s /data/uploads /app/images/user && \
-    ln -sf /data/uploads /app/uploads
+# Links to the volumes, which are there when the container runs
+RUN rm -rf content .cache images/user uploads media && mkdir -p images && \
+    ln -s /app/data/content content && \
+    ln -s /app/data/content/media media && \
+    ln -s /data/cache .cache && \
+    ln -s /data/uploads images/user && \
+    ln -s /data/uploads uploads
 
 ENV NODE_ENV=production
 
-# Copy entrypoint
 COPY docker/eleventy/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
