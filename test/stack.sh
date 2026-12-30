@@ -56,4 +56,5 @@ url=$(printf '%s' "$created" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
 echo "ok   a post is accepted: $url"
 wait_for 120 "the post is on the site" shows "${url#https://localhost}/" "Posted by the test"
 image=$(fetch -H 'Host: localhost' "https://localhost:8444${url#https://localhost}/" | grep -o 'property="og:image" content="[^"]*"' | cut -d'"' -f4)
+[[ "$image" = */og/notes-* ]] || { echo "FAIL the post has a preview image of its own, not $image"; exit 1; }
 wait_for 10 "its preview image: ${image#https://localhost}" answers "${image#https://localhost}" 200
