@@ -7,33 +7,40 @@
 #   - The `core` tier is implicit and ALWAYS loaded (auth, posts, micropub,
 #     site-config, preset-eleventy, store-file-system, json-feed, page, …) — do
 #     NOT list core plugins here.
-#   - The 7 base post types (article, note, photo, bookmark, reply, repost, like)
-#     are `default_enabled: true` in the registry, so they load implicitly too.
+#   - Every post type and syndicator is on by default in the registry, so they load
+#     too. A syndicator does nothing until its settings are in .env.
 #
 # After editing, recompose with `node scripts/compose-site.mjs` (or `make compose`)
 # and rebuild the images. See plugin-registry/plugin-registry.yaml for every
 # available key and its tier.
 #
-# The set below reproduces indiekit-deploy's historical "core" profile: all four
-# syndicators plus the endpoints the core config loaded that are off by default
-# in the registry. Full-profile-only plugins (github, funkwhale, activitypub,
-# microsub, rss, podroll, blogroll, cv, comments, readlater, extra post types)
-# are intentionally left disabled — enable them here as you need them.
-
-syndicators:
-  mastodon:
-    enabled: true
-  bluesky:
-    enabled: true
-  linkedin:
-    enabled: true
-  indienews:
-    enabled: true
+# The registry turns most plugins on by default. The ones listed as `false` below
+# are off here, as each needs an account, a page or, for activitypub, Redis. Turn
+# one on with `make plugin-add KEY=github`. Its settings are in .env.example.
+# lastfm needs a paid Last.fm Pro subscription.
 
 endpoints:
-  webmention-sender:
-    enabled: true
-  webmention-io:
-    enabled: true
-  conversations:
-    enabled: true
+  activitypub:
+    enabled: false
+  blogroll:
+    enabled: false
+  comments:
+    enabled: false
+  cv:
+    enabled: false
+  funkwhale:
+    enabled: false
+  github:
+    enabled: false
+  lastfm:
+    enabled: false
+  microsub:
+    enabled: false
+  podroll:
+    enabled: false
+  readlater:
+    enabled: false
+  rss:
+    enabled: false
+  youtube:
+    enabled: false

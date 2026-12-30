@@ -230,8 +230,7 @@ Apply complete
   Uploads:    287 copied, 0 skipped
   Redirects:  written → migration-redirects
 
-Content volume updated. The Eleventy watcher will rebuild incrementally;
-for a full rebuild run:  make restart
+Content volume updated. The site is built again in a few seconds.
 
 Redirects written to docker/caddy/migration-redirects. To activate them,
 ensure your Caddyfile contains `import migration-redirects` inside the
@@ -253,13 +252,8 @@ new file once Caddy reloads.
 $ docker compose restart caddy
 ```
 
-Eleventy's watcher detects the new content and rebuilds incrementally
-(usually within 30 seconds for a small migration). For a guaranteed
-full rebuild:
-
-```bash
-$ make restart
-```
+The site is built again on its own, usually within 30 seconds for a small
+migration.
 
 ## 4. How Hugo content maps to Indiekit
 
@@ -514,13 +508,13 @@ images: `docker compose pull && docker compose up -d`.
 
 ### "Eleventy doesn't pick up the new posts"
 
-The watcher should detect new files within seconds. If not:
-- Check the watcher is running: `docker compose ps eleventy`
+The site is built again within seconds. If not:
+- Check the builder is running: `docker compose ps eleventy`
 - Look for build errors: `docker compose logs eleventy --tail=50`
 - Force a full rebuild: `make restart`
 
-If the watcher is stuck in a backoff/retry loop, that usually means a
-template error. The most common cause is a malformed frontmatter date
+`BUILD FAILED` in the logs usually means a template error, and is tried
+again every minute. The most common cause is a malformed frontmatter date
 in one of your migrated files — check the warnings from
 `migrate-convert` and fix any flagged files, then re-apply.
 

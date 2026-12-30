@@ -81,8 +81,7 @@ if (result.collisions.length && !force) {
 
 if (result.contentCopied > 0) {
   console.log(
-    "\nContent volume updated. The Eleventy watcher will rebuild incrementally;\n" +
-      "for a full rebuild run:  make restart",
+    "\nContent volume updated. The site is built again in a few seconds.",
   );
 }
 

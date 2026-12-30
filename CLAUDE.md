@@ -89,13 +89,11 @@ All data lives in named Docker volumes (persists across container restarts):
 
 ### Patches Applied to Upstream Indiekit
 
-Three files in `docker/indiekit/patches/` are copied over upstream Indiekit files during the Docker build. **Note:** these patches are scoped to *this* repo and differ from the patches in `indiekit-cloudron` despite sharing filenames.
+One file in `docker/indiekit/patches/` is copied over upstream Indiekit's during the Docker build. **Note:** these patches are scoped to *this* repo and differ from the patches in `indiekit-cloudron` despite sharing filenames.
 
 | Patch | Target | Purpose |
 |-------|--------|---------|
 | `patches/routes.js` | `node_modules/@indiekit/indiekit/lib/routes.js` | **Two-tier rate limiting** — splits the single rate limiter into `sessionLimit` (50/15min, brute-force protection on auth routes) and `apiLimit` (1000/15min, public API endpoints). Removes rate limiting entirely from authenticated routes. Also adds **content-negotiation routes** for ActivityPub (so requests with `Accept: application/activity+json` reach Indiekit's AP handlers). |
-| `patches/error.js` | `node_modules/@indiekit/indiekit/lib/middleware/error.js` | Suppresses stack traces in production error responses (HTML and JSON). Prevents leaking internal file paths and dependency versions when `NODE_ENV=production`. |
-| `patches/indieauth.js` | `node_modules/@indiekit/indiekit/lib/indieauth.js` | Fixes overly restrictive redirect URI regex. Upstream `/^\/[\w&/=?]*$/` rejects hyphens, dots, and percent-encoded characters, breaking login when redirecting to URLs like `/auth/new-password` or `/files/upload-photos`. |
 
 When upstream Indiekit updates, diff the new files against our patches and re-apply the same principles.
 
@@ -103,28 +101,28 @@ When upstream Indiekit updates, diff the new files against our patches and re-ap
 
 #### indiekit (docker/indiekit/Dockerfile)
 
-- Base: `node:22-slim`
+- Base: `node:24-slim` (Indiekit needs 24.17 or later)
 - No `PROFILE` build arg — `COPY .compiled/package.json` (composed plugin set) then `npm install`
 - `COPY .compiled/indiekit.config.js` (composed config with the plugins array filled from the registry)
 - Entrypoint: `docker/indiekit/entrypoint.sh` (generates JWT secret, re-installs the composed config every boot, starts Indiekit)
 
 #### eleventy (docker/eleventy/Dockerfile)
 
-- Base: `node:22-slim`
+- Base: `node:24-slim` (Indiekit needs 24.17 or later)
 - Copies `eleventy-site/` submodule (Git submodule of `indiekit-eleventy-theme`)
-- Overlays `docker/eleventy/overrides/` (neutral homepage, empty CV) to replace theme's personal content
+- Overlays `docker/eleventy/overrides/` (an About page)
 - Pre-builds Tailwind CSS
 - Creates symlinks to volume mount paths (content, site, cache, uploads)
-- Entrypoint: `docker/eleventy/entrypoint.sh` (waits for Indiekit, initial build, watcher with exponential backoff)
+- Entrypoint: `docker/eleventy/entrypoint.sh` (waits for Indiekit, builds, and builds again after each change)
 
 **CRITICAL: Eleventy overrides**
 - `docker/eleventy/overrides/` replaces theme files during image build
-- Used to provide neutral starter content (homepage without personal data, empty CV)
+- Used for the About page only. Don't override `_data` files: the theme's own read what plugins write
 - Any file in `overrides/` shadows the same path in `eleventy-site/`
 
 #### cron (docker/cron/Dockerfile)
 
-- Base: `node:22-alpine`
+- Base: `node:24-alpine`
 - Installs `jsonwebtoken` (for JWT generation)
 - Copies `docker/cron/crontab`, `syndicate.sh`, `webmention.sh`, `generate-token.js`
 - Runs crond with:
@@ -141,7 +139,6 @@ When upstream Indiekit updates, diff the new files against our patches and re-ap
 | File | Purpose |
 |------|---------|
 | `docker/caddy/Caddyfile` | All routes (single file — the core/full split is retired; includes plugin API routes and ActivityPub proxying) |
-| `docker/caddy/Caddyfile.dev` | HTTP-only variant for local development |
 
 **CRITICAL: Automatic HTTPS**
 - Caddy automatically provisions Let's Encrypt TLS for `{$DOMAIN}`
@@ -301,8 +298,8 @@ make restore FILE=backups/indiekit-*.tar.gz
 | **Updates** | `cloudron build && cloudron update` | `git pull && make build && make up` |
 | **Eleventy theme** | Submodule + `overrides/eleventy-site/` (merged by `make prepare`) | Submodule + `docker/eleventy/overrides/` (merged by Dockerfile) |
 | **Zero-downtime** | Atomic release swap (`mv -T`) | Atomic release swap (`mv -T`) |
-| **Memory tuning** | `--expose-gc`, OG batch spawning, 2560MB watcher, heap diagnostics | `--expose-gc`, OG batch spawning, 2048MB watcher, heap diagnostics |
-| **Patches** | routes.js, error.js, indieauth.js | routes.js, error.js, indieauth.js |
+| **Memory tuning** | `--expose-gc`, OG batch spawning, 2560MB heap, heap diagnostics | `--expose-gc`, OG batch spawning, 2048MB heap, heap diagnostics |
+| **Patches** | routes.js | routes.js |
 
 **Common points:**
 - Both use the same Eleventy theme (`indiekit-eleventy-theme`) as a Git submodule
@@ -322,14 +319,13 @@ make restore FILE=backups/indiekit-*.tar.gz
 
 - **Cause:** Eleventy is still building (~3 min warm with caches, ~20 min cold on first deploy)
 - **Fix:** Wait and refresh. If it persists, check `docker compose logs eleventy`
-- **Fallback:** If build fails, Eleventy shows "Blog coming soon" page
+- **Failed build:** `BUILD FAILED` in the logs; the previous release stays online
 - **Cold vs warm:** A cold build regenerates all OG images and fetches all unfurl/API data from scratch. Warm builds reuse caches in `/data/cache/` (persisted across restarts via Docker volume)
 
 ### Posts don't appear on site
 
-- **Cause:** Eleventy watcher may need a moment to detect changes
+- **Cause:** a build is running or failed; one starts a few seconds after a change
 - **Fix:** Check `docker compose logs eleventy` for rebuild activity
-- **Note:** Watcher auto-restarts with exponential backoff on crashes
 
 ### Syndication not working
 
@@ -420,28 +416,22 @@ Each Docker Compose service runs in its own container, but memory discipline sti
 | Process | Heap Cap | Set In | Why |
 |---------|----------|--------|-----|
 | **Indiekit** | 1024MB | `docker/indiekit/entrypoint.sh` (`NODE_OPTIONS`) | Indiekit + AP plugin stabilize around 300-400MB; 1024MB gives generous headroom |
-| **Eleventy initial build** | 2048MB | `docker/eleventy/entrypoint.sh` (`NODE_OPTIONS`) | Full build processes all posts, OG images, and assets |
-| **Eleventy watcher** | 2048MB | `docker/eleventy/entrypoint.sh` (`--max-old-space-size=2048 --expose-gc --heapsnapshot-signal=SIGUSR2 --diagnostic-dir=/tmp`) | Watcher stabilizes around 1.2-1.4GB; needs headroom for OG batch spawning during rebuilds. SIGUSR2 triggers on-demand heap snapshots to `/tmp`. |
+| **Eleventy build** | 2048MB | `docker/eleventy/entrypoint.sh` (`NODE_OPTIONS`) | One process per build, which ends when it is done |
 | **og-cli** | 512MB | `eleventy.config.js` (`--max-old-space-size=512 --expose-gc`) | V8 heap only uses ~22 MB; WASM native memory is the real consumer (not limited by this flag) |
 
-**Lesson learned (Feb/Mar 2026):** The watcher heap cap was initially set to 1024MB to save memory, but this caused repeated OOM kills because the watcher genuinely needs ~1.2-1.4GB for incremental rebuilds with cached image data. 2048MB matches Cloudron's production setting. `--expose-gc` enables the post-build GC hook in `eleventy.config.js` and the OG batch spawning GC in `og-cli`.
+`--expose-gc` enables the GC hooks in `eleventy.config.js` and `og-cli`.
 
 ### Zero-Downtime Build (Atomic Release Swap)
 
-On container restart, the old site continues serving while a new release builds:
+Every build is a full one, into `/data/site/releases/<time>`. When it succeeded, the
+`/data/site/current` symlink is renamed over to it; a failed one is thrown away and the
+site stays as it was. The release before is kept.
 
-```
-Eleventy starts → builds to /data/site/releases/NEW/
-OG images synced from /data/cache/og/ to NEW/og/ (passthrough copy misses them with --output)
-Build completes → atomic symlink swap: ln -s releases/NEW current_tmp && mv -T current_tmp current
-Caddy serves from /data/site/current/ → sees new content immediately
-Watcher starts with --watch --incremental → outputs to resolved current target
-Cleanup: keep 2 most recent releases for rollback
-```
+**Don't go back to `eleventy --watch --incremental`.** With Eleventy 3 an incremental build
+can fail on a new post while the process stays alive, and the post is never published.
 
-**Visitors experience:** Old content during build (~3 min warm, ~20 min cold), then seamlessly new content. Zero 404s during container restarts.
-
-**First-run migration:** If `/data/site` has old-style flat content (from before the atomic swap), the entrypoint automatically migrates it into a release directory.
+Pictures the theme makes go to `/data/site/og` and `/data/site/img`, outside the releases
+(`OG_PUBLIC_DIR`, `IMG_PUBLIC_DIR`), and Caddy serves them from there.
 
 **Rollback:** `ln -sfn releases/OLD_TIMESTAMP /data/site/current` inside the Eleventy container.
 
@@ -461,7 +451,7 @@ docker compose restart eleventy
 
 The updated Eleventy theme includes OG image generation using Satori (WASM) + Resvg (WASM). These allocate native memory outside V8's heap. The theme uses **batch spawning** — each invocation generates up to 100 images, then exits. The spawner re-loops until all images are generated. This keeps peak RSS at ~460 MB per batch.
 
-Requires `--expose-gc` on the watcher (set in entrypoint.sh) to enable GC hooks that reclaim WASM native memory between images.
+Requires `--expose-gc` (set in entrypoint.sh) to enable GC hooks that reclaim WASM native memory between images.
 
 ### Redis for Fedify KV Store
 
@@ -475,19 +465,6 @@ Redis provides native TTL support so idempotence keys and cache entries auto-exp
 ### Caddy Caching
 
 Add `header Cache-Control` directives in Caddyfile for static assets (already configured for media files with 30-day immutable cache).
-
-### On-Demand Heap Snapshots
-
-The watcher runs with `--heapsnapshot-signal=SIGUSR2 --diagnostic-dir=/tmp`. To capture a heap snapshot for memory analysis:
-
-```bash
-# Find the watcher PID inside the container
-docker compose exec eleventy pgrep -f "eleventy.*watch"
-# Trigger snapshot
-docker compose exec eleventy kill -USR2 <PID>
-# Copy snapshot out
-docker compose cp eleventy:/tmp/Heap.*.heapsnapshot ./
-```
 
 ## Eleventy Performance Optimizations (Mar 2026)
 
@@ -518,7 +495,6 @@ The default `@11ty/eleventy/html-transformer` transform is overridden with a pre
 |------------|------|-------|-------|
 | Cold build (empty caches) | ~20 min | 3,400+ | First deploy or after wiping cache volume. Regenerates all OG images, fetches all unfurl URLs, all API data files |
 | Warm build (caches populated) | ~3 min | 3,400+ | Normal container restart. OG manifest skips existing images, unfurl/data caches hit disk |
-| Incremental rebuild (watcher) | ~25s | ~1,000 written, ~2,400 skipped | Triggered by content changes. Data files cached 4h in watch mode |
 
 **What makes a build "cold":** The OG manifest (`.cache/og/manifest.json`), unfurl cache (`.cache/unfurl/`), and eleventy-fetch cache (`.cache/eleventy-fetch/`) are empty. This happens on first deploy or if the `cache` Docker volume is wiped.
 
@@ -562,21 +538,12 @@ See `TODO.md` for adapter status. As of May 2026: Hugo verified end-to-end on lo
 
 ## Development Mode
 
-For local development without HTTPS:
+Set `DOMAIN=localhost` and `SITE_URL=https://localhost` in `.env`, copy
+`docker-compose.override.example.yml` to `docker-compose.override.yml`, and run `make up`.
+Caddy makes its own certificate for localhost.
 
-1. Create `docker-compose.override.yml`:
-   ```yaml
-   services:
-     caddy:
-       volumes:
-         - ./docker/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
-   ```
+## Test
 
-2. Create `docker/caddy/Caddyfile.dev` with HTTP-only config:
-   ```
-   :80 {
-     # Same handle blocks as Caddyfile, but no HTTPS
-   }
-   ```
-
-3. `make up`
+`make test` builds the images from this checkout, starts the whole stack in a Compose
+project of its own, posts a note, checks that it appears, and removes everything. CI runs
+it on pull requests, and before publishing images.

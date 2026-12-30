@@ -29,17 +29,6 @@ export SITE_ME="${SITE_ME:-${SITE_URL}}"
 echo "==> Installing composed config to /data/config/"
 cp /app/config/indiekit.config.js /data/config/indiekit.config.js
 
-# Pre-create the startup-gate readiness flag so background-task plugins start
-# immediately. @rmdes/indiekit-startup-gate polls for /app/data/.indiekit-ready
-# (its hardcoded SIGNAL_PATH) and defers plugin work until it appears. That gate
-# exists for Cloudron, where Indiekit and the memory-heavy Eleventy build share
-# ONE cgroup and must not contend. Here Indiekit and Eleventy are SEPARATE
-# containers with separate memory limits, so there is no contention — plugins
-# (rss/microsub/webmention-io sync/etc.) should start at once. Without this flag,
-# waitForReady() would poll forever (nothing else creates it in this container)
-# and background tasks would never run. Container-local; no shared volume needed.
-mkdir -p /app/data && touch /app/data/.indiekit-ready
-
 echo "==> Starting Indiekit on port ${PORT:-8080}"
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}"
 exec node node_modules/@indiekit/indiekit/bin/cli.js serve \

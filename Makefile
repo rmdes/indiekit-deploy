@@ -1,4 +1,4 @@
-.PHONY: compose plugin-list plugin-add plugin-remove up down logs build restart status \
+.PHONY: test compose plugin-list plugin-add plugin-remove up down logs build restart status \
        shell-indiekit shell-eleventy shell-cron shell-caddy backup restore init update-theme \
        build-release tag push release version ci ci-status \
        migrate-build migrate-detect migrate-convert migrate-preview migrate-apply migrate-shell
@@ -56,6 +56,10 @@ restart:
 
 status:
 	docker compose ps
+
+# Start the whole stack from this checkout, check that it works, and remove it
+test: compose
+	test/stack.sh
 
 # ─── Shells ───
 

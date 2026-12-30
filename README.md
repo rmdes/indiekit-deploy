@@ -79,7 +79,7 @@ Caddy automatically provisions a Let's Encrypt TLS certificate for your domain. 
 
 ### Using Pre-built Images (skip the build)
 
-Pre-built images are automatically built on every commit and published to both Docker Hub and GitHub Container Registry (GHCR):
+Pre-built images are built on every commit, once the whole stack has passed its test, and published to both Docker Hub and GitHub Container Registry (GHCR):
 
 | Image | Description |
 |-------|-------------|
@@ -101,13 +101,13 @@ docker compose pull    # Pull pre-built images
 docker compose up -d   # Start — no build needed
 ```
 
-Images are tagged `:latest`, `:VERSION` (e.g. `1.0.0-beta.27`), and `:sha-SHORT`. To pin a specific version:
+Images are tagged `:latest`, `:VERSION` (e.g. `1.0.0-beta.32`), and `:sha-SHORT`. To pin a specific version:
 
 ```bash
 # In docker-compose.override.yml
 services:
   indiekit:
-    image: rmdes/indiekit-deploy-server:1.0.0-beta.27
+    image: rmdes/indiekit-deploy-server:1.0.0-beta.32
 ```
 
 If you prefer to build locally instead, use `make build` (which runs `make compose` first).
@@ -147,7 +147,7 @@ make compose                # regenerate .compiled/ after hand-editing plugins.y
 make up                     # start (composes first)
 ```
 
-The shipped `config/plugins.yaml` reproduces the old **core** profile (all four syndicators + webmention-sender/io + conversations). To get the old **full** profile, enable the extras you want: github, funkwhale, lastfm, youtube, rss, microsub, podroll, blogroll, cv, comments, readlater, **activitypub**, and the extra post types (audio, event, jam, rsvp, video).
+The shipped `config/plugins.yaml` has every post type, all four syndicators, webmention-sender, webmention-io and conversations. Enable the extras you want: github, funkwhale, lastfm (needs a paid Last.fm Pro subscription), youtube, rss, microsub, podroll, blogroll, cv, comments, readlater and **activitypub**. They are set up in `config/indiekit.config.template.js`, and take their accounts from `.env`.
 
 See `plugin-registry/plugin-registry.yaml` for every available key and its tier.
 
@@ -256,6 +256,7 @@ make logs            # Follow all logs
 make restart         # Restart all services
 make status          # Show service status
 make build           # Compose plugin set + rebuild images (no cache)
+make test            # Start the whole stack from this checkout, check it, remove it
 make compose         # Regenerate .compiled/ from plugins.yaml + registry
 make plugin-list     # Show the effective composed plugin set
 make plugin-add KEY=github     # Enable a plugin in config/plugins.yaml
@@ -348,13 +349,13 @@ make up             # restart with new images
 
 - Eleventy is still building. Wait a minute and refresh.
 - Check logs: `docker compose logs eleventy`
-- If build fails, it shows "Blog coming soon" — check for template errors in logs
+- If the logs say `BUILD FAILED`, the error is above it
 
 ### Posts don't appear on the site
 
-- Eleventy watcher may need a moment to detect changes
+- The site is built again a few seconds after a change. A full build of thousands of posts takes minutes
 - Check: `docker compose logs eleventy` for rebuild activity
-- The watcher auto-restarts with exponential backoff on crashes
+- `BUILD FAILED` in the logs means the previous version stays online; the error is above it
 
 ### Syndication not working
 
